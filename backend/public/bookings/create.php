@@ -349,7 +349,7 @@ try {
     }
 
     try {
-        $usersStmt = $pdo->query('SELECT id, username, display_name, email FROM admin_users ORDER BY id ASC');
+        $usersStmt = $pdo->query('SELECT id, username, display_name, email FROM admin_users WHERE receive_driver_availability_emails = 1 ORDER BY id ASC');
         $users = $usersStmt->fetchAll();
         if (!is_array($users)) {
             $users = [];

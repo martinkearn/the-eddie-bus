@@ -565,7 +565,7 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
   const [assignableUsers, setAssignableUsers] = useState([])
   const [usersLoading, setUsersLoading] = useState(false)
   const [selectedUserProfileId, setSelectedUserProfileId] = useState('')
-  const [selectedUserProfileDraft, setSelectedUserProfileDraft] = useState({ username: '', displayName: '', role: 'viewer', email: '', phoneNumber: '' })
+  const [selectedUserProfileDraft, setSelectedUserProfileDraft] = useState({ username: '', displayName: '', role: 'viewer', email: '', phoneNumber: '', receiveDriverAvailabilityEmails: true })
   const [userProfileSaving, setUserProfileSaving] = useState(false)
   const [userDeleteLoading, setUserDeleteLoading] = useState(false)
   const [userResetLoading, setUserResetLoading] = useState(false)
@@ -574,7 +574,7 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
   const [newUserLoading, setNewUserLoading] = useState(false)
   const [showCreateUserForm, setShowCreateUserForm] = useState(false)
 
-  const [accountForm, setAccountForm] = useState({ displayName: '', email: '', phoneNumber: '', newPassword: '' })
+  const [accountForm, setAccountForm] = useState({ displayName: '', email: '', phoneNumber: '', receiveDriverAvailabilityEmails: true, newPassword: '' })
   const [accountSaving, setAccountSaving] = useState(false)
 
   const isAdmin = user?.role === 'admin'
@@ -890,6 +890,7 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
       displayName: String(user?.displayName || ''),
       email: String(user?.email || ''),
       phoneNumber: String(user?.phoneNumber || ''),
+      receiveDriverAvailabilityEmails: user?.receiveDriverAvailabilityEmails !== false,
       newPassword: '',
     })
   }, [user])
@@ -910,6 +911,7 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
       role: String(selectedUser.role || 'viewer'),
       email: String(selectedUser.email || ''),
       phoneNumber: String(selectedUser.phone_number || ''),
+      receiveDriverAvailabilityEmails: Number(selectedUser.receive_driver_availability_emails) !== 0,
     })
   }, [users, selectedUserProfileId])
 
@@ -1074,8 +1076,8 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
     setBookings([])
     setUsers([])
     setSelectedUserProfileId('')
-    setSelectedUserProfileDraft({ username: '', displayName: '', role: 'viewer', email: '', phoneNumber: '' })
-    setAccountForm({ displayName: '', email: '', phoneNumber: '', newPassword: '' })
+    setSelectedUserProfileDraft({ username: '', displayName: '', role: 'viewer', email: '', phoneNumber: '', receiveDriverAvailabilityEmails: true })
+    setAccountForm({ displayName: '', email: '', phoneNumber: '', receiveDriverAvailabilityEmails: true, newPassword: '' })
     setBookingForm(null)
     setSelectedBookingId('')
     setDriverMappings([])
@@ -1385,6 +1387,7 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
       role: String(selectedUser.role || 'viewer'),
       email: String(selectedUser.email || ''),
       phoneNumber: String(selectedUser.phone_number || ''),
+      receiveDriverAvailabilityEmails: Number(selectedUser.receive_driver_availability_emails) !== 0,
     })
     setActiveTab('user-profile')
     setBanner({ type: 'idle', message: '' })
@@ -1392,7 +1395,7 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
 
   function handleCloseUserProfile() {
     setSelectedUserProfileId('')
-    setSelectedUserProfileDraft({ username: '', displayName: '', role: 'viewer', email: '', phoneNumber: '' })
+    setSelectedUserProfileDraft({ username: '', displayName: '', role: 'viewer', email: '', phoneNumber: '', receiveDriverAvailabilityEmails: true })
     setActiveTab('users')
   }
 
@@ -1414,6 +1417,7 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
           role: selectedUserProfileDraft.role,
           email: selectedUserProfileDraft.email,
           phoneNumber: selectedUserProfileDraft.phoneNumber,
+          receiveDriverAvailabilityEmails: selectedUserProfileDraft.receiveDriverAvailabilityEmails,
         }),
       })
 
@@ -1447,6 +1451,7 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
           displayName: accountForm.displayName,
           email: accountForm.email,
           phoneNumber: accountForm.phoneNumber,
+          receiveDriverAvailabilityEmails: accountForm.receiveDriverAvailabilityEmails,
           newPassword: accountForm.newPassword,
         }),
       })
@@ -2933,6 +2938,20 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
                 />
               </label>
 
+              <label>
+                <span>Receive driver availability request emails</span>
+                <select
+                  value={selectedUserProfileDraft.receiveDriverAvailabilityEmails ? 'on' : 'off'}
+                  onChange={(event) => setSelectedUserProfileDraft((current) => ({
+                    ...current,
+                    receiveDriverAvailabilityEmails: event.target.value === 'on',
+                  }))}
+                >
+                  <option value="on">On</option>
+                  <option value="off">Off</option>
+                </select>
+              </label>
+
               <div className="field-full admin-inline-actions">
                 <button className="button button-primary" type="submit" disabled={userProfileSaving}>
                   <FontAwesomeIcon icon={faFloppyDisk} aria-hidden="true" />
@@ -2994,6 +3013,20 @@ export function AdminPortal({ bookingApiEndpoint = '', adminApiBase = '', initia
                   value={accountForm.phoneNumber}
                   onChange={(event) => setAccountForm((current) => ({ ...current, phoneNumber: event.target.value }))}
                 />
+              </label>
+
+              <label>
+                <span>Receive driver availability request emails</span>
+                <select
+                  value={accountForm.receiveDriverAvailabilityEmails ? 'on' : 'off'}
+                  onChange={(event) => setAccountForm((current) => ({
+                    ...current,
+                    receiveDriverAvailabilityEmails: event.target.value === 'on',
+                  }))}
+                >
+                  <option value="on">On</option>
+                  <option value="off">Off</option>
+                </select>
               </label>
 
               <label>

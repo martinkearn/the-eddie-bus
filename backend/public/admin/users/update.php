@@ -25,6 +25,8 @@ $displayName = trim((string)($payload['displayName'] ?? $payload['display_name']
 $role = trim((string)($payload['role'] ?? ''));
 $email = trim((string)($payload['email'] ?? ''));
 $phoneNumber = trim((string)($payload['phoneNumber'] ?? $payload['phone_number'] ?? ''));
+$receiveDriverAvailabilityEmailsProvided = array_key_exists('receiveDriverAvailabilityEmails', $payload);
+$receiveDriverAvailabilityEmails = $payload['receiveDriverAvailabilityEmails'] ?? null;
 $newPassword = (string)($payload['newPassword'] ?? '');
 
 $errors = [];
@@ -45,6 +47,9 @@ if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
 }
 if ($phoneNumber !== '' && strlen($phoneNumber) > 32) {
     $errors['phoneNumber'] = 'Phone number must be 32 characters or fewer.';
+}
+if ($receiveDriverAvailabilityEmailsProvided && !is_bool($receiveDriverAvailabilityEmails)) {
+    $errors['receiveDriverAvailabilityEmails'] = 'Driver availability email preference must be On or Off.';
 }
 if ($newPassword !== '') {
     $policyError = validate_password_policy($newPassword);
@@ -70,7 +75,7 @@ try {
         fail_json(403, 'You can only update your own profile.');
     }
 
-    $existingStmt = $pdo->prepare('SELECT id, username, display_name, role FROM admin_users WHERE id = :id LIMIT 1');
+    $existingStmt = $pdo->prepare('SELECT id, username, display_name, role, receive_driver_availability_emails FROM admin_users WHERE id = :id LIMIT 1');
     $existingStmt->execute([':id' => $targetUserId]);
     $existing = $existingStmt->fetch();
     if (!is_array($existing)) {
@@ -85,6 +90,9 @@ try {
     $nextUsername = $username;
     $nextDisplayName = $displayName;
     $nextRole = $role;
+    $nextReceiveDriverAvailabilityEmails = $receiveDriverAvailabilityEmailsProvided
+        ? $receiveDriverAvailabilityEmails
+        : (bool)$existing['receive_driver_availability_emails'];
 
     if (!$isAdmin) {
         if ($nextUsername !== (string)$existing['username'] || $nextRole !== (string)$existing['role']) {
@@ -97,12 +105,13 @@ try {
         ensure_not_last_admin_change($pdo, $targetUserId, $nextRole);
     }
 
-    $stmt = $pdo->prepare('UPDATE admin_users SET username = :username, display_name = :display_name, email = :email, phone_number = :phone_number, role = :role WHERE id = :id');
+    $stmt = $pdo->prepare('UPDATE admin_users SET username = :username, display_name = :display_name, email = :email, phone_number = :phone_number, receive_driver_availability_emails = :receive_driver_availability_emails, role = :role WHERE id = :id');
     $stmt->execute([
         ':username' => $nextUsername,
         ':display_name' => $nextDisplayName !== '' ? $nextDisplayName : null,
         ':email' => $email !== '' ? $email : null,
         ':phone_number' => $phoneNumber !== '' ? $phoneNumber : null,
+        ':receive_driver_availability_emails' => $nextReceiveDriverAvailabilityEmails ? 1 : 0,
         ':role' => $nextRole,
         ':id' => $targetUserId,
     ]);

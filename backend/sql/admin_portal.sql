@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS admin_users (
 CALL ensure_admin_user_column('display_name', 'VARCHAR(255) NULL', 'username');
 CALL ensure_admin_user_column('email', 'VARCHAR(255) NULL', 'username');
 CALL ensure_admin_user_column('phone_number', 'VARCHAR(32) NULL', 'email');
+CALL ensure_admin_user_column('receive_driver_availability_emails', 'TINYINT(1) NOT NULL DEFAULT 1', 'phone_number');
 
 CREATE TABLE IF NOT EXISTS booking_driver_mappings (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
