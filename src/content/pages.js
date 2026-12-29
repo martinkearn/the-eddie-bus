@@ -141,7 +141,7 @@ export const aboutPage = {
       title: 'The EDDIE Bus',
       paragraphs: [
         'The current vehicle is a Peugeot Boxer 13-seat minibus, specially adapted with an electric side step and a tail lift capable of loading wheelchairs.',
-        'Some rear seats can be removed to accommodate up to three static wheelchairs. There is also storage at the back of the bus for collapsible wheelchairs and walking aids.',
+        'Some rear seats can be removed to accommodate up to two static wheelchairs. There is also storage at the back of the bus for collapsible wheelchairs and walking aids.',
         'The name EDDIE stands for:',
         'Everyday Drives for the Disabled, Independent and Elderly',
         'The name also recognises the many years of service given to the charity by Eddie Mowbray, one of its early drivers.',
