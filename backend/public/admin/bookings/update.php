@@ -51,8 +51,8 @@ function format_mileage_value(mixed $value): string
         return 'Not provided';
     }
 
-    $mileage = (float)$value;
-    return number_format($mileage, 2, '.', '') . ' miles';
+    $mileage = (float)ceil((float)$value);
+    return number_format($mileage, 0, '.', '') . ' miles';
 }
 
 function calculate_bookable_mileage(mixed $startMileage, mixed $finishMileage, mixed $nonBillableMileage): string
@@ -69,7 +69,7 @@ function calculate_bookable_mileage(mixed $startMileage, mixed $finishMileage, m
         : (float)$nonBillableMileage;
     $bookable = $finish - $start - $nonBillable;
 
-    return number_format($bookable, 2, '.', '') . ' miles';
+    return number_format(ceil($bookable), 0, '.', '') . ' miles';
 }
 
 function is_cancellation_status(string $status): bool
@@ -531,8 +531,8 @@ try {
             $bookingDateWords = format_booking_date_words((string)($emailBooking['booking_date'] ?? ''));
 
             $subject = $bookingRefForEmail !== ''
-                ? 'Booking completed - ' . $bookingRefForEmail . ' - mileage details'
-                : 'Booking completed - mileage details';
+                ? 'Booking completed - ' . $bookingRefForEmail . ' - booking has been completed'
+                : 'Booking completed - booking has been completed';
 
             send_resend_templated_email(
                 'theeddiebus@gmail.com',
