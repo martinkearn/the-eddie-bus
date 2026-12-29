@@ -45,6 +45,33 @@ function format_booking_date_words(string $bookingDate): string
     return $date->format('l j F Y');
 }
 
+function format_mileage_value(mixed $value): string
+{
+    if ($value === null || trim((string)$value) === '') {
+        return 'Not provided';
+    }
+
+    $mileage = (float)$value;
+    return number_format($mileage, 2, '.', '') . ' miles';
+}
+
+function calculate_bookable_mileage(mixed $startMileage, mixed $finishMileage, mixed $nonBillableMileage): string
+{
+    if ($startMileage === null || trim((string)$startMileage) === ''
+        || $finishMileage === null || trim((string)$finishMileage) === '') {
+        return 'Not provided';
+    }
+
+    $start = (float)$startMileage;
+    $finish = (float)$finishMileage;
+    $nonBillable = $nonBillableMileage === null || trim((string)$nonBillableMileage) === ''
+        ? 0.0
+        : (float)$nonBillableMileage;
+    $bookable = $finish - $start - $nonBillable;
+
+    return number_format($bookable, 2, '.', '') . ' miles';
+}
+
 function is_cancellation_status(string $status): bool
 {
     return in_array($status, ['cancelled_by_customer', 'cancelled_by_us'], true);
@@ -340,12 +367,15 @@ try {
 
     $statusMovedToConfirmed = $status === 'confirmed' && $statusBeforeUpdate !== 'confirmed';
     $statusMovedToCancellation = is_cancellation_status($status) && $statusBeforeUpdate !== $status;
+    $statusMovedToJourneyCompleted = $status === 'journey_completed' && $statusBeforeUpdate !== 'journey_completed';
     $driverChanged = $driverUserIdBeforeUpdate !== $driverUserId;
     $driverChangedToAssigned = $driverChanged && $driverUserId !== null;
     $confirmationEmailSent = true;
     $confirmationEmailError = null;
     $cancellationEmailSent = null;
     $cancellationEmailError = null;
+    $journeyCompletedEmailSent = null;
+    $journeyCompletedEmailError = null;
     $driverAssignmentEmailSent = null;
     $driverAssignmentEmailError = null;
     $otherDriversNotificationEmailSent = null;
@@ -353,7 +383,7 @@ try {
     $otherDriversNotificationRecipientCount = null;
     $emailBooking = null;
 
-    if ($statusMovedToConfirmed || $statusMovedToCancellation || $driverChangedToAssigned) {
+    if ($statusMovedToConfirmed || $statusMovedToCancellation || $statusMovedToJourneyCompleted || $driverChangedToAssigned) {
         try {
             $emailBookingStmt = $pdo->prepare(
                 "SELECT
@@ -367,7 +397,11 @@ try {
                     b.destination_address,
                     b.contact_name,
                     b.contact_email,
+                    b.invoice_email,
                     b.contact_number,
+                    b.start_mileage,
+                    b.finish_mileage,
+                    b.non_billable_mileage,
                     b.static_wheelchairs,
                     b.powered_wheelchairs,
                     b.passenger_transfers,
@@ -398,6 +432,11 @@ try {
                 $cancellationEmailError = $runtimeException->getMessage();
             }
 
+            if ($statusMovedToJourneyCompleted) {
+                $journeyCompletedEmailSent = false;
+                $journeyCompletedEmailError = $runtimeException->getMessage();
+            }
+
             if ($driverChangedToAssigned) {
                 $driverAssignmentEmailSent = false;
                 $driverAssignmentEmailError = $runtimeException->getMessage();
@@ -415,6 +454,11 @@ try {
             if ($statusMovedToCancellation) {
                 $cancellationEmailSent = false;
                 $cancellationEmailError = 'Could not load booking details for cancellation email.';
+            }
+
+            if ($statusMovedToJourneyCompleted) {
+                $journeyCompletedEmailSent = false;
+                $journeyCompletedEmailError = 'Could not load booking details for journey-completed email.';
             }
 
             if ($driverChangedToAssigned) {
@@ -478,6 +522,53 @@ try {
             $confirmationEmailSent = false;
             $confirmationEmailError = 'Could not send booking confirmation email.';
             error_log('Booking confirmed email failed: ' . $emailException->getMessage());
+        }
+    }
+
+    if ($statusMovedToJourneyCompleted && is_array($emailBooking)) {
+        try {
+            $bookingRefForEmail = trim((string)($emailBooking['booking_ref'] ?? ''));
+            $bookingDateWords = format_booking_date_words((string)($emailBooking['booking_date'] ?? ''));
+
+            $subject = $bookingRefForEmail !== ''
+                ? 'Booking completed - ' . $bookingRefForEmail . ' - mileage details'
+                : 'Booking completed - mileage details';
+
+            send_resend_templated_email(
+                'theeddiebus@gmail.com',
+                $subject,
+                'booking-journey-completed',
+                [
+                    'subject' => $subject,
+                    'organisation' => fallback_text((string)($emailBooking['organisation'] ?? ''), 'Not provided'),
+                    'destination_name' => fallback_text((string)($emailBooking['destination_name'] ?? ''), 'Not provided'),
+                    'destination_address' => fallback_text((string)($emailBooking['destination_address'] ?? ''), 'Not provided'),
+                    'booking_date' => fallback_text($bookingDateWords, 'Not provided'),
+                    'booking_ref' => fallback_text($bookingRefForEmail, 'Not provided'),
+                    'invoice_email' => fallback_text((string)($emailBooking['invoice_email'] ?? ''), 'Not provided'),
+                    'contact_name' => fallback_text((string)($emailBooking['contact_name'] ?? ''), 'Not provided'),
+                    'contact_number' => fallback_text((string)($emailBooking['contact_number'] ?? ''), 'Not provided'),
+                    'contact_email' => fallback_text((string)($emailBooking['contact_email'] ?? ''), 'Not provided'),
+                    'start_mileage' => format_mileage_value($emailBooking['start_mileage'] ?? null),
+                    'finish_mileage' => format_mileage_value($emailBooking['finish_mileage'] ?? null),
+                    'non_billable_mileage' => format_mileage_value($emailBooking['non_billable_mileage'] ?? null),
+                    'bookable_mileage' => calculate_bookable_mileage(
+                        $emailBooking['start_mileage'] ?? null,
+                        $emailBooking['finish_mileage'] ?? null,
+                        $emailBooking['non_billable_mileage'] ?? null
+                    ),
+                    'support_email' => 'bookings@theeddiebus.org.uk',
+                ]
+            );
+            $journeyCompletedEmailSent = true;
+        } catch (RuntimeException $runtimeException) {
+            $journeyCompletedEmailSent = false;
+            $journeyCompletedEmailError = $runtimeException->getMessage();
+            error_log('Journey-completed email failed: ' . $runtimeException->getMessage());
+        } catch (Throwable $emailException) {
+            $journeyCompletedEmailSent = false;
+            $journeyCompletedEmailError = 'Could not send journey-completed email.';
+            error_log('Journey-completed email failed: ' . $emailException->getMessage());
         }
     }
 
@@ -669,6 +760,11 @@ try {
             ? 'Booking cancellation email sent.'
             : 'Booking cancellation email could not be sent.';
     }
+    if ($statusMovedToJourneyCompleted) {
+        $messages[] = $journeyCompletedEmailSent
+            ? 'Journey-completed email sent.'
+            : 'Journey-completed email could not be sent.';
+    }
     if ($driverChangedToAssigned) {
         $messages[] = $driverAssignmentEmailSent
             ? 'Driver assignment email sent.'
@@ -689,6 +785,8 @@ try {
         'confirmationEmailError' => $statusMovedToConfirmed ? $confirmationEmailError : null,
         'cancellationEmailSent' => $statusMovedToCancellation ? $cancellationEmailSent : null,
         'cancellationEmailError' => $statusMovedToCancellation ? $cancellationEmailError : null,
+        'journeyCompletedEmailSent' => $statusMovedToJourneyCompleted ? $journeyCompletedEmailSent : null,
+        'journeyCompletedEmailError' => $statusMovedToJourneyCompleted ? $journeyCompletedEmailError : null,
         'driverAssignmentEmailSent' => $driverChangedToAssigned ? $driverAssignmentEmailSent : null,
         'driverAssignmentEmailError' => $driverChangedToAssigned ? $driverAssignmentEmailError : null,
         'otherDriversNotificationEmailSent' => $driverChangedToAssigned ? $otherDriversNotificationEmailSent : null,

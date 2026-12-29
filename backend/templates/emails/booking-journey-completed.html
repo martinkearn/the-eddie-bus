@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{subject}}</title>
+  </head>
+  <body>
+    <h1>The booking has been completed</h1>
+
+    <p>The journey for booking <strong>{{booking_ref}}</strong> has been completed.</p>
+
+    <h2>Mileage details</h2>
+    <p>
+      <strong>Start mileage:</strong> {{start_mileage}}<br />
+      <strong>Finish mileage:</strong> {{finish_mileage}}<br />
+      <strong>Non-billable mileage:</strong> {{non_billable_mileage}}<br />
+      <strong>Bookable mileage:</strong> {{bookable_mileage}}
+    </p>
+
+    <h2>Booking details</h2>
+    <p>
+      <strong>Organisation:</strong> {{organisation}}<br />
+      <strong>Destination:</strong> {{destination_name}}<br />
+      <strong>Destination address:</strong> {{destination_address}}<br />
+      <strong>Date:</strong> {{booking_date}}<br />
+      <strong>Booking reference:</strong> {{booking_ref}}<br />
+      <strong>Invoice email address:</strong> {{invoice_email}}
+    </p>
+
+    <h2>Contact details</h2>
+    <p>
+      <strong>Contact name:</strong> {{contact_name}}<br />
+      <strong>Contact number:</strong> {{contact_number}}<br />
+      <strong>Contact email:</strong> {{contact_email}}
+    </p>
+
+    <p>
+      This booking is ready for invoicing.
+    </p>
+
+    <p>
+      Best wishes,<br />
+      The EDDIE Bus team
+    </p>
+  </body>
+</html>
